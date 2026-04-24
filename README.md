@@ -9,4 +9,4 @@ An interactive visualization of the Central Limit Theorem.
 - Normal approximation overlay
 
 ## Live demo
-https://yourusername.github.io/clt-interactive/
+https://gboynton.github.io/clt-interactive/
