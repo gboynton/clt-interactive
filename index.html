@@ -174,7 +174,7 @@
 
       <div id="chiDfControl" class="control-group" style="display:none;">
         <label for="chiDfInput">Chi-squared degrees of freedom</label>
-        <input id="chiDfInput" type="number" value="2" min="1" max="50" step="1" />
+        <input id="chiDfInput" type="number" value="4" min="1" max="50" step="1" />
       </div>
     </div>
 
@@ -238,8 +238,8 @@
     let pendingMean = 0;
     let activeSd = 1;
     let pendingSd = 1;
-    let activeChiDf = 2;
-    let pendingChiDf = 2;
+    let activeChiDf = 4;
+    let pendingChiDf = 4;
 
     const maxMeansToStore = Number.POSITIVE_INFINITY;
     const msPerIteration = 100;
@@ -773,7 +773,7 @@
     sampleSizeSlider.addEventListener("input", () => {
       pendingSampleSize = sliderToSampleSize(sampleSizeSlider.value);
       sampleSizeInput.value = pendingSampleSize;
-      updateControlsText();
+      reset();
     });
 
     sampleSizeInput.addEventListener("input", () => {
@@ -786,10 +786,10 @@
       pendingSampleSize = cleanSampleSize(sampleSizeInput.value);
       sampleSizeInput.value = pendingSampleSize;
       sampleSizeSlider.value = sampleSizeToSlider(pendingSampleSize);
-      updateControlsText();
+      reset();
     });
 
-    distSelect.addEventListener("change", updateControlsText);
+    distSelect.addEventListener("change", reset);
 
     chiDfInput.addEventListener("input", () => {
       const value = Number(chiDfInput.value);
@@ -801,7 +801,7 @@
       const value = Number(chiDfInput.value);
       pendingChiDf = Number.isFinite(value) ? Math.max(1, Math.min(50, Math.round(value))) : activeChiDf;
       chiDfInput.value = pendingChiDf;
-      updateControlsText();
+      reset();
     });
 
     populationMeanInput.addEventListener("input", () => {
@@ -816,7 +816,7 @@
       const value = Number(populationMeanInput.value);
       pendingMean = Number.isFinite(value) ? value : activeMean;
       populationMeanInput.value = pendingMean;
-      updateControlsText();
+      reset();
     });
 
     populationSdInput.addEventListener("input", () => {
@@ -831,7 +831,7 @@
       const value = Number(populationSdInput.value);
       pendingSd = Number.isFinite(value) ? Math.max(0.001, value) : activeSd;
       populationSdInput.value = pendingSd;
-      updateControlsText();
+      reset();
     });
 
     window.addEventListener("resize", () => {
