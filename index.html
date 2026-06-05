@@ -204,6 +204,11 @@
         <input id="normalToggle" type="checkbox" checked />
         Show normal prediction
       </label>
+
+      <label style="display:flex; align-items:center; gap:6px; font-weight:600;">
+        <input id="theoryToggle" type="checkbox" />
+        Show theoretical distribution
+      </label>
     </div>
   </div>
 
@@ -221,6 +226,7 @@
     const pauseBtn = document.getElementById("pauseBtn");
     const resetBtn = document.getElementById("resetBtn");
     const normalToggle = document.getElementById("normalToggle");
+    const theoryToggle = document.getElementById("theoryToggle");
     const matchPopulationRangeToggle = document.getElementById("matchPopulationRangeToggle");
     const statsRow = document.getElementById("statsRow");
     const samplingStatsRow = document.getElementById("samplingStatsRow");
@@ -700,6 +706,92 @@
       };
     }
 
+    
+    function convolveArrays(a, b) {
+      const out = Array(a.length + b.length - 1).fill(0);
+
+      for (let i = 0; i < a.length; i++) {
+        for (let j = 0; j < b.length; j++) {
+          out[i + j] += a[i] * b[j];
+        }
+      }
+
+      return out;
+    }
+
+    function theoreticalSamplingTrace() {
+      const dist = getDisplayDistribution();
+
+      if (dist.noFiniteMoments) {
+        return {
+          x: [],
+          y: [],
+          type: "scatter",
+          mode: "lines",
+          name: "No theoretical prediction",
+          hoverinfo: "skip"
+        };
+      }
+
+      const n = getSampleSize();
+
+      // Avoid expensive convolutions for huge n
+      if (n > 25) {
+        return {
+          x: [],
+          y: [],
+          type: "scatter",
+          mode: "lines",
+          name: "Theoretical distribution disabled for n > 25",
+          hoverinfo: "skip"
+        };
+      }
+
+      const gridN = 400;
+
+      const popXs = linspace(dist.xMin, dist.xMax, gridN);
+      const dx = popXs[1] - popXs[0];
+
+      let popPdf = popXs.map(x => {
+        if (dist.discrete) return dist.pmf(x);
+        return dist.density(x);
+      });
+
+      const total = popPdf.reduce((a, b) => a + b, 0) * dx;
+      popPdf = popPdf.map(v => v / total);
+
+      let conv = popPdf.slice();
+
+      for (let k = 1; k < n; k++) {
+        conv = convolveArrays(conv, popPdf).map(v => v * dx);
+      }
+
+      const sumMin = n * dist.xMin;
+      const sumMax = n * dist.xMax;
+
+      const sumXs = linspace(sumMin, sumMax, conv.length);
+
+      const meanXs = sumXs.map(x => x / n);
+      const meanPdf = conv.map(v => v * n);
+
+      const limits = getSamplingAxisLimits();
+      const scale = sampleMeans.length * limits.binWidth;
+
+      return {
+        x: meanXs,
+        y: meanPdf.map(v => v * scale),
+        type: "scatter",
+        mode: "lines",
+        name: "Exact theoretical distribution",
+        line: {
+          width: 2,
+          color: "rgba(200,0,0,0.85)"
+        },
+        hovertemplate: "x̄ = %{x:.3f}<br>theoretical density<extra></extra>"
+      };
+    }
+
+
     function normalTheoryTrace() {
       const dist = getDisplayDistribution();
       if (dist.noFiniteMoments) {
@@ -745,7 +837,17 @@
       };
       Plotly.react("populationPlot", popData, popLayout, { responsive: true, displayModeBar: false });
 
-      const samplingData = normalToggle.checked ? [histogramOutlineTrace(), normalTheoryTrace()] : [histogramOutlineTrace()];
+      
+      const samplingData = [histogramOutlineTrace()];
+
+      if (theoryToggle.checked) {
+        samplingData.push(theoreticalSamplingTrace());
+      }
+
+      if (normalToggle.checked) {
+        samplingData.push(normalTheoryTrace());
+      }
+
       const samplingLimits = getSamplingAxisLimits();
       const samplingYMax = Math.max(
         1,
@@ -768,6 +870,7 @@
     pauseBtn.addEventListener("click", pause);
     resetBtn.addEventListener("click", reset);
     normalToggle.addEventListener("change", updatePlots);
+    theoryToggle.addEventListener("change", updatePlots);
     matchPopulationRangeToggle.addEventListener("change", updatePlots);
 
     sampleSizeSlider.addEventListener("input", () => {
